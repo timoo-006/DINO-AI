@@ -20,7 +20,7 @@ class DinoEnv(gym.Env):
         2 = duck
 
     Observation:
-        84x84 grayscale frame
+        84x200 grayscale frame
     """
 
     ACTION_NOTHING = 0
@@ -34,7 +34,8 @@ class DinoEnv(gym.Env):
 
         # Start Chrome browser and open the Dino game
         self.driver = self._create_driver()
-        self.driver.get(f"file://{os.path.abspath('dino.html')}")
+        game_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dino.html")
+        self.driver.get(f"file://{game_path}")
 
         # Cache body element for sending keyboard actions
         self.body = self.driver.find_element("tag name", "body")
@@ -42,7 +43,7 @@ class DinoEnv(gym.Env):
         # Gym action space: 3 discrete actions
         self.action_space = spaces.Discrete(3)
 
-        # Observation: grayscale frame with shape (1, 84, 84)
+        # Observation: grayscale frame with shape (84, 200, 1)
         self.observation_space = spaces.Box(
             0, 255, shape=(*self.FRAME_SIZE, 1), dtype=np.uint8
         )
@@ -62,6 +63,11 @@ class DinoEnv(gym.Env):
         super().reset(seed=seed)
 
         self.driver.execute_script("Runner.instance_.restart()")
+
+        # A freshly loaded game ignores restart() and only starts on the first jump
+        if not self.driver.execute_script("return Runner.instance_.activated"):
+            self.body.send_keys(Keys.SPACE)
+
         observation = self._capture_frame()
 
         return observation, {}
@@ -82,7 +88,7 @@ class DinoEnv(gym.Env):
 
     def _capture_frame(self):
         """
-        Capture the game canvas and convert it to an 84x84 grayscale frame.
+        Capture the game canvas and convert it to an 84x200 grayscale frame.
         """
         data = self.driver.execute_script(
             "return document.querySelector('canvas.runner-canvas')"
@@ -115,7 +121,7 @@ class DinoEnv(gym.Env):
 
         +0.1  survive one step
         -0.02 unnecessary action (jump/duck)
-        -10   crash
+        -1    crash
         """
 
         if done:

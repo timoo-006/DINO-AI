@@ -1,0 +1,6 @@
+gymnasium==1.2.3
+stable-baselines3==2.7.1
+torch==2.10.0
+selenium==4.41.0
+opencv-python==4.13.0.92
+numpy==2.4.2

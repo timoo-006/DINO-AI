@@ -1,3 +1,5 @@
+import os
+
 from stable_baselines3 import DQN
 from stable_baselines3.common.env_checker import check_env
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecFrameStack
@@ -12,7 +14,7 @@ def make_env():
 
 def main():
     TIMESTEPS = 1_000_000
-    MODEL_PATH = "dino_ai"
+    MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dino_ai")
     N_ENVS = 8
 
     # Check environment

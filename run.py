@@ -1,26 +1,37 @@
+import os
+
 from stable_baselines3 import DQN
+from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack
 from dino_env import DinoEnv
+
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dino_ai")
 
 
 def main():
 
-    env = DinoEnv()
+    # Same observation pipeline as in training: 4 stacked frames
+    env = DummyVecEnv([DinoEnv])
+    env = VecFrameStack(env, n_stack=4)
 
     # Load trained model
-    model = DQN.load("dino_ai")
+    model = DQN.load(MODEL_PATH)
 
-    obs, _ = env.reset()
+    obs = env.reset()
 
-    while True:
+    try:
+        while True:
 
-        # Predict best action
-        action, _ = model.predict(obs)
+            # Predict best action (no random exploration)
+            action, _ = model.predict(obs, deterministic=True)
 
-        # Execute action
-        obs, reward, done, truncated, info = env.step(action)
+            # Execute action (the VecEnv resets the game automatically after a crash)
+            obs, rewards, dones, infos = env.step(action)
 
-        if done:
-            obs, _ = env.reset()
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+        env.close()
 
 
 if __name__ == "__main__":
